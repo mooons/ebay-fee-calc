@@ -60,6 +60,12 @@ a {
   margin-bottom: 22px;
 }
 
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .eyebrow {
   margin: 0 0 5px;
   color: var(--teal-dark);
@@ -274,7 +280,11 @@ input::placeholder {
 
 .advanced-section[open] {
   display: grid;
-  gap: 14px;
+  gap: 18px;
+}
+
+.advanced-section .switch-grid {
+  margin-top: 22px;
 }
 
 .ghost-button,
@@ -505,7 +515,13 @@ input::placeholder {
 }
 
 @media (max-width: 430px) {
+  .header-actions,
   .ghost-button {
     width: 100%;
+  }
+
+  .header-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 }

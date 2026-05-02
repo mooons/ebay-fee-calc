@@ -20,8 +20,29 @@
     adRate: 0,
     international: false,
     topRatedPlus: false,
-    performanceRate: 0
+    performanceRate: 0,
+    advancedOpen: false
   };
+
+  const SHARE_FIELDS = [
+    ["mode", "text"],
+    ["profile", "text"],
+    ["category", "text"],
+    ["itemPrice", "number"],
+    ["targetProfit", "number"],
+    ["buyerShipping", "number"],
+    ["itemCost", "number"],
+    ["sellerShipping", "number"],
+    ["otherCosts", "number"],
+    ["taxRate", "number"],
+    ["taxShipping", "boolean"],
+    ["listingFees", "number"],
+    ["adRate", "number"],
+    ["international", "boolean"],
+    ["topRatedPlus", "boolean"],
+    ["performanceRate", "number"],
+    ["advancedOpen", "boolean"]
+  ];
 
   const moneyFormatter = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -49,6 +70,10 @@
 
   function roundCents(value) {
     return Math.round((value + Number.EPSILON) * 100) / 100;
+  }
+
+  function compactNumber(value) {
+    return roundCents(cleanNumber(value)).toFixed(2).replace(/\.?0+$/, "");
   }
 
   function money(value) {
@@ -155,6 +180,9 @@
   function normalizeState(state) {
     const merged = Object.assign({}, defaults, state || {});
     return Object.assign({}, merged, {
+      mode: merged.mode === "reverse" ? "reverse" : defaults.mode,
+      profile: DATA.profiles.some((profile) => profile.id === merged.profile) ? merged.profile : defaults.profile,
+      category: DATA.categories.some((category) => category.id === merged.category) ? merged.category : defaults.category,
       itemPrice: clampZero(merged.itemPrice),
       targetProfit: cleanNumber(merged.targetProfit),
       buyerShipping: clampZero(merged.buyerShipping),
@@ -167,8 +195,46 @@
       performanceRate: clampZero(merged.performanceRate),
       international: Boolean(merged.international),
       topRatedPlus: Boolean(merged.topRatedPlus),
-      taxShipping: Boolean(merged.taxShipping)
+      taxShipping: Boolean(merged.taxShipping),
+      advancedOpen: Boolean(merged.advancedOpen)
     });
+  }
+
+  function encodeStateParams(stateInput) {
+    const state = normalizeState(stateInput || defaults);
+    const params = new URLSearchParams();
+    SHARE_FIELDS.forEach(([key, type]) => {
+      if (type === "boolean") {
+        params.set(key, state[key] ? "1" : "0");
+      } else if (type === "number") {
+        params.set(key, compactNumber(state[key]));
+      } else {
+        params.set(key, state[key]);
+      }
+    });
+    return params;
+  }
+
+  function decodeStateParams(search) {
+    const params = search instanceof URLSearchParams
+      ? search
+      : new URLSearchParams(String(search || "").replace(/^\?/, ""));
+    const hasStateParam = SHARE_FIELDS.some(([key]) => params.has(key));
+    if (!hasStateParam) return null;
+
+    const state = {};
+    SHARE_FIELDS.forEach(([key, type]) => {
+      if (!params.has(key)) return;
+      const value = params.get(key);
+      if (type === "boolean") {
+        state[key] = value === "1" || value === "true";
+      } else if (type === "number") {
+        state[key] = cleanNumber(value);
+      } else {
+        state[key] = value;
+      }
+    });
+    return normalizeState(state);
   }
 
   function calculate(stateInput) {
@@ -345,6 +411,8 @@
     pct,
     getCategory,
     getRule,
+    encodeStateParams,
+    decodeStateParams,
     calculate,
     solveForPrice
   };
@@ -377,6 +445,7 @@
   const breakdownBody = $("breakdownBody");
   const copyButton = $("copyButton");
   const resetButton = $("resetButton");
+  const copyLinkButton = $("copyLinkButton");
   const advancedDetails = $("advancedDetails");
 
   function fieldValue(id) {
@@ -408,7 +477,8 @@
       adRate: fieldValue("adRate"),
       international: fieldValue("international"),
       topRatedPlus: fieldValue("topRatedPlus"),
-      performanceRate: fieldValue("performanceRate")
+      performanceRate: fieldValue("performanceRate"),
+      advancedOpen: advancedDetails ? advancedDetails.open : defaults.advancedOpen
     });
   }
 
@@ -441,12 +511,57 @@
   }
 
   function loadState() {
+    const urlState = decodeStateParams(window.location.search);
+    if (urlState) return urlState;
+
     try {
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
       return stored ? normalizeState(stored) : defaults;
     } catch (_error) {
       return defaults;
     }
+  }
+
+  function buildShareUrl(state) {
+    const url = new URL(window.location.href);
+    url.search = encodeStateParams(state).toString();
+    url.hash = "";
+    return url.href;
+  }
+
+  async function writeClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_error) {
+        /* Fall through to the textarea copy path for file:// and older browsers. */
+      }
+    }
+
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.top = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (_error) {
+      copied = false;
+    }
+    textarea.remove();
+    return copied;
+  }
+
+  function flashButton(button, text, resetText) {
+    button.textContent = text;
+    setTimeout(() => {
+      button.textContent = resetText;
+    }, 1400);
   }
 
   function saveState(state) {
@@ -530,7 +645,7 @@
 
   function syncAdvancedDisclosure(state) {
     if (!advancedDetails) return;
-    advancedDetails.open = hasAdvancedValues(state);
+    advancedDetails.open = state.advancedOpen || hasAdvancedValues(state);
   }
 
   function renderWarnings(messages) {
@@ -633,15 +748,17 @@
     update();
   }
 
-  function copySuggestedPrice() {
+  async function copySuggestedPrice() {
     const state = collectState();
     const solved = solveForPrice(state);
-    if (!solved.solved || !navigator.clipboard) return;
-    navigator.clipboard.writeText(roundCents(solved.result.itemPrice).toFixed(2));
-    copyButton.textContent = "Copied";
-    setTimeout(() => {
-      copyButton.textContent = "Copy price";
-    }, 1200);
+    if (!solved.solved) return;
+    const copied = await writeClipboard(roundCents(solved.result.itemPrice).toFixed(2));
+    flashButton(copyButton, copied ? "Copied" : "Copy failed", "Copy price");
+  }
+
+  async function copyShareLink() {
+    const copied = await writeClipboard(buildShareUrl(collectState()));
+    flashButton(copyLinkButton, copied ? "Copied link" : "Copy failed", "Copy link");
   }
 
   renderProfiles();
@@ -658,4 +775,5 @@
   });
   resetButton.addEventListener("click", reset);
   copyButton.addEventListener("click", copySuggestedPrice);
+  copyLinkButton.addEventListener("click", copyShareLink);
 })(typeof window !== "undefined" ? window : globalThis);
