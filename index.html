@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>eBay Fee Calculator</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">US marketplace fees</p>
+          <h1>eBay Fee Calculator</h1>
+        </div>
+        <button id="resetButton" class="ghost-button" type="button">Reset</button>
+      </header>
+
+      <section class="workspace" aria-label="Calculator">
+        <form id="calculatorForm" class="input-panel">
+          <fieldset class="segmented" aria-label="Calculation direction">
+            <label>
+              <input type="radio" name="mode" value="forward" checked>
+              <span>Price to profit</span>
+            </label>
+            <label>
+              <input type="radio" name="mode" value="reverse">
+              <span>Profit to price</span>
+            </label>
+          </fieldset>
+
+          <section class="form-section" aria-labelledby="saleHeading">
+            <h2 id="saleHeading">Sale</h2>
+
+            <div class="field-grid">
+              <label>
+                Seller profile
+                <select id="profile"></select>
+              </label>
+              <label>
+                Category search
+                <input id="categorySearch" type="search" autocomplete="off" placeholder="Sneakers, watches, guitars">
+              </label>
+            </div>
+
+            <label>
+              Category
+              <select id="category"></select>
+            </label>
+
+            <div class="field-grid three">
+              <label id="priceField">
+                Item price
+                <input id="itemPrice" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+              <label id="targetField" hidden>
+                Target profit
+                <input id="targetProfit" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+              <label>
+                Buyer shipping / handling
+                <input id="buyerShipping" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+              <label>
+                Sales tax %
+                <input id="taxRate" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+            </div>
+
+            <label class="switch-row inline-switch">
+              <input id="taxShipping" type="checkbox">
+              <span>Tax buyer-paid shipping</span>
+            </label>
+          </section>
+
+          <section class="form-section" aria-labelledby="costsHeading">
+            <h2 id="costsHeading">Costs</h2>
+
+            <div class="field-grid three">
+              <label>
+                Item cost
+                <input id="itemCost" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+              <label>
+                Seller shipping cost
+                <input id="sellerShipping" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+              <label>
+                Other costs
+                <input id="otherCosts" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+            </div>
+          </section>
+
+          <details id="advancedDetails" class="advanced-section">
+            <summary>
+              <span>Advanced fees</span>
+              <span class="summary-meta">Ads, international, surcharges</span>
+            </summary>
+
+            <div class="field-grid three">
+              <label>
+                Listing / upgrade fees
+                <input id="listingFees" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+              <label>
+                Promoted ad rate %
+                <input id="adRate" type="text" inputmode="decimal" autocomplete="off">
+              </label>
+              <label>
+                Performance surcharge
+                <select id="performanceRate">
+                  <option value="0">None</option>
+                  <option value="5">Very high item-not-as-described rate: 5%</option>
+                  <option value="6">Below standard seller level: 6%</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="switch-grid">
+              <label class="switch-row">
+                <input id="international" type="checkbox">
+                <span>International fee</span>
+              </label>
+              <label class="switch-row">
+                <input id="topRatedPlus" type="checkbox">
+                <span>Top Rated Plus discount</span>
+              </label>
+            </div>
+          </details>
+        </form>
+
+        <aside class="result-panel" aria-label="Results">
+          <div class="result-header">
+            <div>
+              <p id="primaryLabel" class="result-label">Item price</p>
+              <p id="primaryValue" class="hero-number">$0.00</p>
+              <p id="primarySubtext" class="muted">Buyer pre-tax total</p>
+            </div>
+            <button id="copyButton" class="action-button" type="button" hidden>Copy price</button>
+          </div>
+
+          <div class="metrics">
+            <div>
+              <span>Profit</span>
+              <strong id="profitValue">$0.00</strong>
+            </div>
+            <div>
+              <span>Margin</span>
+              <strong id="marginValue">0%</strong>
+            </div>
+            <div>
+              <span>Total fees</span>
+              <strong id="totalFeesValue">$0.00</strong>
+            </div>
+            <div>
+              <span>Buyer total with tax</span>
+              <strong id="buyerTotalValue">$0.00</strong>
+            </div>
+            <div>
+              <span>Estimated tax</span>
+              <strong id="taxValue">$0.00</strong>
+            </div>
+          </div>
+
+          <p id="ruleMeta" class="rule-meta"></p>
+
+          <div id="warningBox" class="warning" hidden>
+            <ul id="warningText"></ul>
+          </div>
+
+          <table class="breakdown">
+            <caption>Breakdown</caption>
+            <tbody id="breakdownBody"></tbody>
+          </table>
+        </aside>
+      </section>
+
+      <footer class="footer">
+        <span>Rates last reviewed <strong id="lastReviewed"></strong>.</span>
+        <span id="sourceLinks"></span>
+      </footer>
+    </main>
+
+    <script src="fees.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
